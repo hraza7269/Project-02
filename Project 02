@@ -1,0 +1,316 @@
+from datetime import datetime, timedelta
+
+class Book:
+    """
+    Represents a book in the library.
+
+    Example:
+        book = Book(1, "Dune", "Frank Herbert", 3)
+    """
+    def __init__(self, book_id, title, author, quantity):
+        if not isinstance(book_id, int):
+            raise ValueError("book_id must be an integer")
+        if not title.strip():
+            raise ValueError("title cannot be empty")
+        if not author.strip():
+            raise ValueError("author cannot be empty")
+        if not isinstance(quantity, int) or quantity < 0:
+            raise ValueError("quantity must be non-negative integer")
+        self._book_id = book_id
+        self._title = title
+        self._author = author
+        self._quantity = quantity
+
+    @property
+    def book_id(self):
+        return self._book_id
+
+    @property
+    def title(self):
+        return self._title
+
+    @property
+    def author(self):
+        return self._author
+
+    @property
+    def quantity(self):
+        return self._quantity
+
+    def is_available(self):
+        """Returns True if book quantity > 0."""
+        return self._quantity > 0
+
+    def update_quantity(self, amount):
+        """
+        Updates the quantity of the book.
+
+        Example:
+            book.update_quantity(-1)
+        """
+        if self._quantity + amount < 0:
+            raise ValueError("Resulting quantity cannot be negative")
+        self._quantity += amount
+
+    def __str__(self):
+        return f"{self._title} by {self._author} (ID: {self._book_id}, Qty: {self._quantity})"
+
+    def __repr__(self):
+        return f"Book({self._book_id!r}, {self._title!r}, {self._author!r}, {self._quantity!r})"
+
+
+class User:
+    """
+    Represents a library user.
+
+    Example:
+        user = User(1, "Ada")
+    """
+    def __init__(self, user_id, name):
+        if not isinstance(user_id, int):
+            raise ValueError("user_id must be an integer")
+        if not name.strip():
+            raise ValueError("name cannot be empty")
+        self._user_id = user_id
+        self._name = name
+        self._borrowed_books = []
+
+    @property
+    def user_id(self):
+        return self._user_id
+
+    @property
+    def name(self):
+        return self._name
+
+    @property
+    def borrowed_books(self):
+        return list(self._borrowed_books)
+
+    def borrow_book(self, book):
+        """
+        Borrows a book if available.
+        """
+        if book.is_available():
+            self._borrowed_books.append(book)
+            book.update_quantity(-1)
+        else:
+            raise RuntimeError(f"'{book.title}' is not available.")
+
+    def return_book(self, book):
+        """
+        Returns a borrowed book.
+        """
+        if book in self._borrowed_books:
+            self._borrowed_books.remove(book)
+            book.update_quantity(1)
+        else:
+            raise RuntimeError(f"'{book.title}' was not borrowed by this user.")
+
+    def __str__(self):
+        return f"{self._name} (ID: {self._user_id})"
+
+    def __repr__(self):
+        return f"User({self._user_id!r}, {self._name!r})"
+
+
+class Loan:
+    """
+    Represents a loan (borrowed book record).
+
+    Example:
+        loan = Loan(1, book, user, due_date=datetime.now()+timedelta(days=14))
+    """
+    def __init__(self, loan_id, book, user, due_date):
+        if not isinstance(loan_id, int):
+            raise ValueError("loan_id must be int")
+        if not isinstance(book, Book):
+            raise ValueError("book must be a Book")
+        if not isinstance(user, User):
+            raise ValueError("user must be a User")
+        if not isinstance(due_date, datetime):
+            raise ValueError("due_date must be a datetime object")
+        self._loan_id = loan_id
+        self._book = book
+        self._user = user
+        self._due_date = due_date
+        self._returned = False
+
+    @property
+    def loan_id(self):
+        return self._loan_id
+
+    @property
+    def book(self):
+        return self._book
+
+    @property
+    def user(self):
+        return self._user
+
+    @property
+    def due_date(self):
+        return self._due_date
+
+    @property
+    def returned(self):
+        return self._returned
+
+    def mark_returned(self):
+        self._returned = True
+        self._book.update_quantity(1)
+
+    def is_overdue(self):
+        return not self._returned and datetime.now() > self._due_date
+
+    def __str__(self):
+        status = "Returned" if self._returned else "Active"
+        return f"Loan {self._loan_id}: {self._book.title} to {self._user.name} due {self._due_date.date()} [{status}]"
+
+    def __repr__(self):
+        return (f"Loan({self._loan_id!r}, {self._book!r}, {self._user!r}, {self._due_date!r}, {self._returned!r})")
+
+
+class Reservation:
+    """
+    Represents a reservation for a book.
+
+    Example:
+        reservation = Reservation(1, book, user, date=datetime.now())
+    """
+    def __init__(self, reservation_id, book, user, date):
+        if not isinstance(reservation_id, int):
+            raise ValueError("reservation_id must be int")
+        if not isinstance(book, Book):
+            raise ValueError("book must be a Book")
+        if not isinstance(user, User):
+            raise ValueError("user must be a User")
+        if not isinstance(date, datetime):
+            raise ValueError("date must be a datetime object")
+        self._reservation_id = reservation_id
+        self._book = book
+        self._user = user
+        self._date = date
+        self._active = True
+
+    @property
+    def reservation_id(self):
+        return self._reservation_id
+
+    @property
+    def book(self):
+        return self._book
+
+    @property
+    def user(self):
+        return self._user
+
+    @property
+    def date(self):
+        return self._date
+
+    @property
+    def active(self):
+        return self._active
+
+    def cancel(self):
+        self._active = False
+
+    def __str__(self):
+        status = "Active" if self._active else "Inactive"
+        return f"Reservation {self._reservation_id} for {self._book.title} by {self._user.name} [{status}]"
+
+    def __repr__(self):
+        return (f"Reservation({self._reservation_id!r}, {self._book!r}, "
+                f"{self._user!r}, {self._date!r}, {self._active!r})")
+
+
+class Library:
+    """
+    Main library system managing books, users, loans, and reservations.
+
+    Example usage:
+        library = Library()
+        book = Book(1, "Dune", "Frank Herbert", 3)
+        user = User(1, "Ada")
+        library.add_book(book)
+        library.add_user(user)
+    """
+    def __init__(self):
+        self._books = []
+        self._users = []
+        self._loans = []
+        self._reservations = []
+
+    def add_book(self, book):
+        if not isinstance(book, Book):
+            raise ValueError("Can only add Book objects")
+        self._books.append(book)
+
+    def add_user(self, user):
+        if any(curr_user.user_id == user.user_id for curr_user in self._users):
+            raise ValueError("User with the same ID already exists")
+        self._users.append(user)
+
+    def search_book_by_title(self, title):
+        return [book for book in self._books if title.lower() in book.title.lower()]
+
+    def list_books(self):
+        return [str(book) for book in self._books]
+
+    def borrow_book(self, user_id, book_id):
+        user = next((u for u in self._users if u.user_id == user_id), None)
+        book = next((b for b in self._books if b.book_id == book_id), None)
+        if not user or not book:
+            raise ValueError("Invalid user or book ID")
+        user.borrow_book(book)
+        due_date = datetime.now() + timedelta(days=14)
+        loan = Loan(len(self._loans) + 1, book, user, due_date)
+        self._loans.append(loan)
+        return loan
+
+    def return_book(self, user_id, book_id):
+        user = next((u for u in self._users if u.user_id == user_id), None)
+        book = next((b for b in self._books if b.book_id == book_id), None)
+        if not user or not book:
+            raise ValueError("Invalid user or book ID")
+        user.return_book(book)
+        for loan in self._loans:
+            if loan.user == user and loan.book == book and not loan.returned:
+                loan.mark_returned()
+                return loan
+        raise RuntimeError("No active loan found")
+
+    def make_reservation(self, user_id, book_id):
+        user = next((u for u in self._users if u.user_id == user_id), None)
+        book = next((b for b in self._books if b.book_id == book_id), None)
+        if not user or not book:
+            raise ValueError("Invalid user or book ID")
+        reservation = Reservation(len(self._reservations) + 1, book, user, datetime.now())
+        self._reservations.append(reservation)
+        return reservation
+
+    def __str__(self):
+        return f"Library: {len(self._books)} books, {len(self._users)} users"
+
+    def __repr__(self):
+        return f"Library(books={self._books!r}, users={self._users!r})"
+
+
+if __name__ == "__main__":
+    lib = Library()
+    book1 = Book(1, "Dune", "Frank Herbert", 3)
+    book2 = Book(2, "Foundation", "Isaac Asimov", 2)
+    user1 = User(1, "Ada")
+    user2 = User(2, "Ben")
+    lib.add_book(book1)
+    lib.add_book(book2)
+    lib.add_user(user1)
+    lib.add_user(user2)
+
+    loan1 = lib.borrow_book(1, 1)
+    print(loan1)
+    reservation1 = lib.make_reservation(2, 2)
+    print(reservation1)
+    lib.return_book(1, 1)
+    print(lib.list_books())
